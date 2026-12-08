@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ModernShop - แอดมิน</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; color: #1e293b; }
+  main { max-width: 1100px; margin: auto; padding: 16px; }
+  [hidden] { display: none !important; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+  input, select, textarea, button { font: inherit; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; }
+  button { cursor: pointer; background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  button.alt { background: #fff; color: #4f46e5; }
+  button.danger { background: #fff; color: #e11d48; border-color: #fda4af; }
+  button:disabled { opacity: .5; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .stats .card b { display: block; font-size: 1.6rem; color: #4f46e5; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; white-space: pre-line; }
+  td img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
+  form.grid { display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ModernShop แอดมิน</h1>
+
+  <form id="loginForm" class="card row">
+    <input id="password" type="password" placeholder="รหัสผ่านแอดมิน" required>
+    <button>เข้าสู่ระบบ</button>
+  </form>
+
+  <div id="app" hidden>
+    <div class="row" style="margin-bottom:16px">
+      <button id="reload">รีเฟรชข้อมูล</button>
+      <button id="logout" class="alt">ออกจากระบบ</button>
+    </div>
+
+    <div class="stats">
+      <div class="card">ยอดขาย (ไม่รวมยกเลิก)<b id="sales"></b></div>
+      <div class="card">ออเดอร์ทั้งหมด<b id="count"></b></div>
+      <div class="card">รอดำเนินการ<b id="waiting"></b></div>
+    </div>
+
+    <section class="card">
+      <h2>คำสั่งซื้อ</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>เลขที่ / วันที่</th><th>ลูกค้า</th><th>สินค้า</th><th>ยอด / ชำระ</th><th>สถานะ</th></tr></thead>
+        <tbody id="orders"></tbody>
+      </table></div>
+    </section>
+
+    <section class="card">
+      <h2 id="formTitle">เพิ่มสินค้า</h2>
+      <form id="productForm" class="grid">
+        <input id="pName" placeholder="ชื่อสินค้า" required>
+        <select id="pCategory"></select>
+        <input id="pPrice" type="number" min="1" placeholder="ราคาขาย" required>
+        <input id="pOriginal" type="number" min="0" placeholder="ราคาก่อนลด (ไม่บังคับ)">
+        <label>เลือกรูปจากเครื่อง <input id="pFile" type="file" accept="image/*"></label>
+        <input id="pImage" type="url" placeholder="หรือวางลิงก์รูป https://" required>
+        <img id="preview" alt="ตัวอย่างรูป" width="160" hidden>
+        <textarea id="pDescription" rows="3" placeholder="รายละเอียดสินค้า"></textarea>
+        <div class="row">
+          <button id="save">บันทึกสินค้า</button>
+          <button type="button" id="cancel" class="alt">ล้างฟอร์ม</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>สินค้า</h2>
+      <div class="scroll"><table><tbody id="products"></tbody></table></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const SHEET_API = 'https://script.google.com/macros/s/AKfycbwoh9LFDhCQKDgMzpcBTU_WixjZv3ZJH-TcYchP2C8D3QmMRgYgF4qdjp-YGfeb-KQ7/exec';
+const $ = id => document.getElementById(id);
+const baht = n => '฿' + Number(n).toLocaleString('th-TH');
+let token = sessionStorage.getItem('adminToken');
+let editId = null;
+
+async function api(action, data = {}) {
+  const res = await fetch(SHEET_API, { method: 'POST', body: JSON.stringify({ action, token, ...data }) });
+  const result = await res.json();
+  if (result.expired) logout();
+  if (!result.ok) throw new Error(result.error);
+  return result;
+}
+
+// ครอบทุกการกระทำเพื่อแสดงข้อผิดพลาด
+async function run(task) {
+  try { await task(); } catch (err) { alert(err.message); }
+}
+
+// สร้าง element ด้วย textContent เพื่อไม่ให้ข้อมูลลูกค้าถูกรันเป็นโค้ด
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+async function load() {
+  const data = await api('data');
+  $('loginForm').hidden = true;
+  $('app').hidden = false;
+
+  const active = data.orders.filter(o => o.status !== 'ยกเลิก');
+  $('sales').textContent = baht(active.reduce((s, o) => s + Number(o.total), 0));
+  $('count').textContent = data.orders.length;
+  $('waiting').textContent = data.orders.filter(o => o.status === 'รอดำเนินการ').length;
+
+  $('pCategory').replaceChildren(...data.categories.map(c => new Option(c, c)));
+
+  $('orders').replaceChildren(...data.orders.map(o => {
+    const select = el('select');
+    select.append(...data.statuses.map(s => new Option(s, s, false, s === o.status)));
+    select.onchange = () => run(async () => {
+      await api('status', { orderId: o.id, status: select.value });
+      await load();
+    });
+    return el('tr', {},
+      el('td', { textContent: `${o.id}\n${new Date(o.date).toLocaleString('th-TH')}` }),
+      el('td', { textContent: `${o.name}\n${o.phone}\n${o.address}` }),
+      el('td', { textContent: o.items }),
+      el('td', { textContent: `${baht(o.total)}\n${o.payment}` }),
+      el('td', {}, select));
+  }));
+
+  $('products').replaceChildren(...data.products.map(p => el('tr', {},
+    el('td', {}, el('img', { src: p.image, alt: p.name })),
+    el('td', { textContent: `${p.name}\n${p.category}` }),
+    el('td', { textContent: baht(p.price) }),
+    el('td', {},
+      el('button', { className: 'alt', textContent: 'แก้ไข', onclick: () => edit(p) }), ' ',
+      el('button', { className: 'danger', textContent: 'ลบ', onclick: () => run(async () => {
+        if (!confirm(`ลบ "${p.name}" ?`)) return;
+        await api('deleteProduct', { id: p.id });
+        resetForm();
+        await load();
+      }) })))));
+}
+
+function showPreview() {
+  $('preview').src = $('pImage').value;
+  $('preview').hidden = !$('pImage').value;
+}
+
+function edit(p) {
+  editId = p.id;
+  $('formTitle').textContent = 'แก้ไขสินค้า: ' + p.name;
+  $('pName').value = p.name;
+  $('pCategory').value = p.category;
+  $('pPrice').value = p.price;
+  $('pOriginal').value = p.originalPrice;
+  $('pImage').value = p.image;
+  $('pDescription').value = p.description;
+  $('pFile').value = '';
+  showPreview();
+  $('formTitle').scrollIntoView({ behavior: 'smooth' });
+}
+
+function resetForm() {
+  editId = null;
+  $('productForm').reset();
+  $('formTitle').textContent = 'เพิ่มสินค้า';
+  showPreview();
+}
+
+function logout() {
+  token = null;
+  sessionStorage.removeItem('adminToken');
+  $('app').hidden = true;
+  $('loginForm').hidden = false;
+}
+
+// ย่อรูปก่อนอัปโหลด ให้กว้าง/สูงไม่เกิน 800px
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 800 / Math.max(bitmap.width, bitmap.height));
+  const canvas = el('canvas', { width: bitmap.width * scale, height: bitmap.height * scale });
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+
+$('pFile').onchange = () => run(async () => {
+  const file = $('pFile').files[0];
+  if (!file) return;
+  $('save').disabled = true;
+  $('save').textContent = 'กำลังอัปโหลดรูป...';
+  try {
+    $('pImage').value = (await api('upload', { data: await shrink(file) })).url;
+    showPreview();
+  } finally {
+    $('save').disabled = false;
+    $('save').textContent = 'บันทึกสินค้า';
+  }
+});
+$('pImage').onchange = showPreview;
+
+$('loginForm').onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    token = (await api('login', { password: $('password').value })).token;
+    sessionStorage.setItem('adminToken', token);
+    $('password').value = '';
+    await load();
+  });
+};
+
+$('productForm').onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    $('save').disabled = true;
+    try {
+      await api('saveProduct', { product: {
+        id: editId, name: $('pName').value, category: $('pCategory').value,
+        price: $('pPrice').value, originalPrice: $('pOriginal').value,
+        image: $('pImage').value, description: $('pDescription').value
+      } });
+      resetForm();
+      await load();
+    } finally {
+      $('save').disabled = false;
+    }
+  });
+};
+
+$('reload').onclick = () => run(load);
+$('cancel').onclick = resetForm;
+$('logout').onclick = logout;
+if (token) run(load);
+</script>
+</body>
+</html>
