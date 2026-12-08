@@ -3,81 +3,535 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ModernShop - แอดมิน</title>
+<title>ModernShop - ระบบจัดการหลังบ้าน (Admin)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; color: #1e293b; }
-  main { max-width: 1100px; margin: auto; padding: 16px; }
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --primary-soft: #eef2ff;
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --danger: #e11d48;
+    --danger-soft: #fff1f2;
+    --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
+  }
+  body {
+    margin: 0;
+    font-family: 'Prompt', 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
   [hidden] { display: none !important; }
-  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; margin-bottom: 16px; }
-  input, select, textarea, button { font: inherit; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 9px; background: #fff; }
-  button { cursor: pointer; background: #4f46e5; border-color: #4f46e5; color: #fff; }
-  button.alt { background: #fff; color: #4f46e5; }
-  button.danger { background: #fff; color: #e11d48; border-color: #fda4af; }
-  button:disabled { opacity: .5; }
-  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-  .stats .card b { display: block; font-size: 1.6rem; color: #4f46e5; }
-  .scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
-  th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; white-space: pre-line; }
-  td img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; }
-  form.grid { display: grid; gap: 8px; }
+
+  /* Top Navbar */
+  .topbar {
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #7c3aed 100%);
+    color: #fff;
+    padding: 16px 20px;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+  }
+  .topbar-inner {
+    max-width: 1160px;
+    margin: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .brand span {
+    display: block;
+    font-size: 0.75rem;
+    opacity: 0.85;
+    font-weight: 400;
+  }
+
+  main {
+    max-width: 1160px;
+    margin: 24px auto 48px;
+    padding: 0 16px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-header h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+  }
+  .card-header h2 i {
+    color: var(--primary);
+  }
+
+  /* Login Box */
+  .login-wrap {
+    max-width: 420px;
+    margin: 64px auto;
+    text-align: center;
+  }
+  .login-icon {
+    width: 60px;
+    height: 60px;
+    margin: 0 auto 14px;
+    border-radius: 18px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+  }
+  .login-wrap h2 {
+    margin: 0 0 6px;
+    font-size: 1.35rem;
+  }
+  .login-wrap p {
+    margin: 0 0 20px;
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .login-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* กล่องแจ้งเตือนรหัสผ่านผิดในหน้า Login */
+  .login-error {
+    background: var(--danger-soft);
+    border: 1px solid #fecdd3;
+    color: var(--danger);
+    padding: 10px 14px;
+    border-radius: 11px;
+    font-size: 0.86rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .input-error {
+    border-color: var(--danger) !important;
+    background: #fffafb !important;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-6px); }
+    40%, 80% { transform: translateX(6px); }
+  }
+  .shake { animation: shake 0.35s ease; }
+
+  /* หน้าต่าง Popup (Modal) แจ้งเตือนรหัสผ่านไม่ถูกต้อง */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-box {
+    background: #fff;
+    border-radius: 22px;
+    max-width: 380px;
+    width: 100%;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+    animation: popIn 0.2s ease-out;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .modal-danger-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 50%;
+    background: var(--danger-soft);
+    color: var(--danger);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+  }
+  .modal-box h3 {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+    color: var(--text);
+  }
+  .modal-box p {
+    margin: 0 0 20px;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .modal-box button {
+    width: 100%;
+    background: var(--danger);
+    border-color: var(--danger);
+  }
+  .modal-box button:hover {
+    background: #be123c;
+  }
+
+  /* Inputs & Buttons */
+  input, select, textarea, button {
+    font: inherit;
+    font-size: 0.92rem;
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 11px;
+    background: #fff;
+    transition: all 0.18s ease;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+  }
+  button {
+    cursor: pointer;
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  button:hover:not(:disabled) {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+  }
+  button.alt {
+    background: #fff;
+    color: var(--primary);
+    border-color: #c7d2fe;
+  }
+  button.alt:hover:not(:disabled) {
+    background: var(--primary-soft);
+  }
+  button.top-btn {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.3);
+    color: #fff;
+    backdrop-filter: blur(4px);
+  }
+  button.top-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.28);
+  }
+  button.danger {
+    background: #fff;
+    color: var(--danger);
+    border-color: #fecdd3;
+  }
+  button.danger:hover:not(:disabled) {
+    background: var(--danger-soft);
+  }
+  button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  /* Stats Grid */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+  }
+  .stat-sales .stat-icon { background: #eef2ff; color: #4f46e5; }
+  .stat-orders .stat-icon { background: #ecfeff; color: #0891b2; }
+  .stat-wait .stat-icon { background: #fffbeb; color: #d97706; }
+  .stat-info span {
+    font-size: 0.82rem;
+    color: var(--muted);
+    display: block;
+  }
+  .stat-info b {
+    display: block;
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  /* Tables */
+  .scroll { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  thead th {
+    background: #f8fafc;
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  td {
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    white-space: pre-line;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #f8fafc; }
+  td img {
+    width: 58px;
+    height: 58px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #f1f5f9;
+  }
+  td select {
+    padding: 6px 10px;
+    font-size: 0.84rem;
+    border-radius: 8px;
+    background: #f8fafc;
+    font-weight: 500;
+  }
+
+  /* Form Grid */
+  form.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  form.grid .full { grid-column: 1 / -1; }
+  @media (max-width: 640px) {
+    form.grid { grid-template-columns: 1fr; }
+  }
+  .file-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 11px;
+    background: #f8fafc;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+  .file-box input[type="file"] {
+    border: none;
+    background: transparent;
+    padding: 2px;
+    font-size: 0.84rem;
+  }
+  #preview {
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    object-fit: cover;
+  }
 </style>
 </head>
 <body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-store"></i></div>
+      <div>
+        <h1>ModernShop แอดมิน</h1>
+        <span>ระบบจัดการคำสั่งซื้อและคลังสินค้า</span>
+      </div>
+    </div>
+    <div id="topActions" class="row" hidden>
+      <button id="reload" class="top-btn"><i class="fa-solid fa-rotate"></i> รีเฟรชข้อมูล</button>
+      <button id="logout" class="top-btn"><i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ</button>
+    </div>
+  </div>
+</header>
+
 <main>
-  <h1>ModernShop แอดมิน</h1>
+  <!-- ฟอร์มเข้าสู่ระบบ -->
+  <form id="loginForm" class="card login-wrap">
+    <div class="login-icon"><i class="fa-solid fa-shield-halved"></i></div>
+    <h2>เข้าสู่ระบบผู้ดูแลร้าน</h2>
+    <p>กรุณากรอกรหัสผ่านแอดมินเพื่อจัดการออเดอร์และสินค้า</p>
 
-  <form id="loginForm" class="card row">
-    <input id="password" type="password" placeholder="รหัสผ่านแอดมิน" required>
-    <button>เข้าสู่ระบบ</button>
-  </form>
-
-  <div id="app" hidden>
-    <div class="row" style="margin-bottom:16px">
-      <button id="reload">รีเฟรชข้อมูล</button>
-      <button id="logout" class="alt">ออกจากระบบ</button>
+    <!-- แถบแจ้งเตือนเมื่อรหัสผ่านไม่ถูกต้อง -->
+    <div id="loginError" class="login-error" hidden>
+      <i class="fa-solid fa-circle-exclamation"></i>
+      <span id="loginErrorText">รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง</span>
     </div>
 
+    <div class="login-fields">
+      <input id="password" type="password" placeholder="รหัสผ่านแอดมิน" required>
+      <button id="loginBtn"><i class="fa-solid fa-arrow-right-to-bracket"></i> <span>เข้าสู่ระบบ</span></button>
+    </div>
+  </form>
+
+  <!-- พื้นที่จัดการหลังบ้าน -->
+  <div id="app" hidden>
     <div class="stats">
-      <div class="card">ยอดขาย (ไม่รวมยกเลิก)<b id="sales"></b></div>
-      <div class="card">ออเดอร์ทั้งหมด<b id="count"></b></div>
-      <div class="card">รอดำเนินการ<b id="waiting"></b></div>
+      <div class="stat-card stat-sales">
+        <div class="stat-icon"><i class="fa-solid fa-baht-sign"></i></div>
+        <div class="stat-info">
+          <span>ยอดขาย (ไม่รวมยกเลิก)</span>
+          <b id="sales">฿0</b>
+        </div>
+      </div>
+      <div class="stat-card stat-orders">
+        <div class="stat-icon"><i class="fa-solid fa-bag-shopping"></i></div>
+        <div class="stat-info">
+          <span>ออเดอร์ทั้งหมด</span>
+          <b id="count">0</b>
+        </div>
+      </div>
+      <div class="stat-card stat-wait">
+        <div class="stat-icon"><i class="fa-solid fa-clock"></i></div>
+        <div class="stat-info">
+          <span>รอดำเนินการ</span>
+          <b id="waiting">0</b>
+        </div>
+      </div>
     </div>
 
     <section class="card">
-      <h2>คำสั่งซื้อ</h2>
+      <div class="card-header">
+        <h2><i class="fa-solid fa-receipt"></i> คำสั่งซื้อล่าสุด</h2>
+      </div>
       <div class="scroll"><table>
-        <thead><tr><th>เลขที่ / วันที่</th><th>ลูกค้า</th><th>สินค้า</th><th>ยอด / ชำระ</th><th>สถานะ</th></tr></thead>
+        <thead><tr><th>เลขที่ / วันที่</th><th>ข้อมูลลูกค้า</th><th>รายการสินค้า</th><th>ยอดชำระ / ช่องทาง</th><th>สถานะจัดส่ง</th></tr></thead>
         <tbody id="orders"></tbody>
       </table></div>
     </section>
 
     <section class="card">
-      <h2 id="formTitle">เพิ่มสินค้า</h2>
+      <div class="card-header">
+        <h2><i class="fa-solid fa-circle-plus"></i> <span id="formTitle">เพิ่มสินค้า</span></h2>
+      </div>
       <form id="productForm" class="grid">
         <input id="pName" placeholder="ชื่อสินค้า" required>
         <select id="pCategory"></select>
-        <input id="pPrice" type="number" min="1" placeholder="ราคาขาย" required>
+        <input id="pPrice" type="number" min="1" placeholder="ราคาขาย (บาท)" required>
         <input id="pOriginal" type="number" min="0" placeholder="ราคาก่อนลด (ไม่บังคับ)">
-        <label>เลือกรูปจากเครื่อง <input id="pFile" type="file" accept="image/*"></label>
-        <input id="pImage" type="url" placeholder="หรือวางลิงก์รูป https://" required>
-        <img id="preview" alt="ตัวอย่างรูป" width="160" hidden>
-        <textarea id="pDescription" rows="3" placeholder="รายละเอียดสินค้า"></textarea>
-        <div class="row">
-          <button id="save">บันทึกสินค้า</button>
-          <button type="button" id="cancel" class="alt">ล้างฟอร์ม</button>
+        <label class="file-box full">
+          <span><i class="fa-regular fa-image"></i> เลือกรูปจากเครื่อง (ย่ออัตโนมัติ)</span>
+          <input id="pFile" type="file" accept="image/*">
+        </label>
+        <input id="pImage" class="full" type="url" placeholder="หรือวางลิงก์รูปภาพ https://" required>
+        <img id="preview" class="full" alt="ตัวอย่างรูป" width="160" hidden>
+        <textarea id="pDescription" class="full" rows="3" placeholder="รายละเอียดสินค้า"></textarea>
+        <div class="row full">
+          <button id="save"><i class="fa-solid fa-floppy-disk"></i> บันทึกสินค้า</button>
+          <button type="button" id="cancel" class="alt"><i class="fa-solid fa-eraser"></i> ล้างฟอร์ม</button>
         </div>
       </form>
     </section>
 
     <section class="card">
-      <h2>สินค้า</h2>
-      <div class="scroll"><table><tbody id="products"></tbody></table></div>
+      <div class="card-header">
+        <h2><i class="fa-solid fa-boxes-stacked"></i> รายการสินค้าในร้าน</h2>
+      </div>
+      <div class="scroll"><table>
+        <thead><tr><th>รูปภาพ</th><th>ชื่อสินค้า / หมวดหมู่</th><th>ราคา</th><th>จัดการ</th></tr></thead>
+        <tbody id="products"></tbody>
+      </table></div>
     </section>
   </div>
 </main>
+
+<!-- หน้าต่างแจ้งเตือนรหัสผ่านไม่ถูกต้อง (Wrong Password Modal) -->
+<div id="wrongPassModal" class="modal-backdrop" hidden>
+  <div class="modal-box">
+    <div class="modal-danger-icon">
+      <i class="fa-solid fa-lock"></i>
+    </div>
+    <h3>รหัสผ่านไม่ถูกต้อง!</h3>
+    <p id="wrongPassMessage">รหัสผ่านแอดมินที่คุณกรอกไม่ถูกต้อง กรุณาตรวจสอบและลองใหม่อีกครั้ง</p>
+    <button type="button" id="closeWrongPass">ตกลง ลองใหม่อีกครั้ง</button>
+  </div>
+</div>
 
 <script>
 const SHEET_API = 'https://script.google.com/macros/s/AKfycbwoh9LFDhCQKDgMzpcBTU_WixjZv3ZJH-TcYchP2C8D3QmMRgYgF4qdjp-YGfeb-KQ7/exec';
@@ -99,6 +553,36 @@ async function run(task) {
   try { await task(); } catch (err) { alert(err.message); }
 }
 
+// แสดงหน้าต่างและข้อความเมื่อรหัสผ่านผิด
+function showWrongPassword(msg) {
+  const text = msg || 'รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบและลองใหม่อีกครั้ง';
+  $('loginErrorText').textContent = text;
+  $('loginError').hidden = false;
+  $('password').classList.add('input-error');
+  $('password').value = '';
+
+  $('loginForm').classList.remove('shake');
+  void $('loginForm').offsetWidth;
+  $('loginForm').classList.add('shake');
+
+  $('wrongPassMessage').textContent = text;
+  $('wrongPassModal').hidden = false;
+}
+
+function closeWrongPasswordModal() {
+  $('wrongPassModal').hidden = true;
+  $('password').focus();
+}
+
+$('closeWrongPass').onclick = closeWrongPasswordModal;
+$('wrongPassModal').onclick = e => {
+  if (e.target === $('wrongPassModal')) closeWrongPasswordModal();
+};
+$('password').oninput = () => {
+  $('loginError').hidden = true;
+  $('password').classList.remove('input-error');
+};
+
 // สร้าง element ด้วย textContent เพื่อไม่ให้ข้อมูลลูกค้าถูกรันเป็นโค้ด
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -109,7 +593,10 @@ function el(tag, props = {}, ...children) {
 async function load() {
   const data = await api('data');
   $('loginForm').hidden = true;
+  $('loginError').hidden = true;
+  $('password').classList.remove('input-error');
   $('app').hidden = false;
+  $('topActions').hidden = false;
 
   const active = data.orders.filter(o => o.status !== 'ยกเลิก');
   $('sales').textContent = baht(active.reduce((s, o) => s + Number(o.total), 0));
@@ -177,6 +664,7 @@ function logout() {
   token = null;
   sessionStorage.removeItem('adminToken');
   $('app').hidden = true;
+  $('topActions').hidden = true;
   $('loginForm').hidden = false;
 }
 
@@ -207,14 +695,23 @@ $('pFile').onchange = () => run(async () => {
 });
 $('pImage').onchange = showPreview;
 
-$('loginForm').onsubmit = e => {
+$('loginForm').onsubmit = async e => {
   e.preventDefault();
-  run(async () => {
+  const btn = $('loginBtn');
+  const label = btn.querySelector('span');
+  btn.disabled = true;
+  label.textContent = 'กำลังตรวจสอบ...';
+  try {
     token = (await api('login', { password: $('password').value })).token;
     sessionStorage.setItem('adminToken', token);
     $('password').value = '';
     await load();
-  });
+  } catch (err) {
+    showWrongPassword(err.message);
+  } finally {
+    btn.disabled = false;
+    label.textContent = 'เข้าสู่ระบบ';
+  }
 };
 
 $('productForm').onsubmit = e => {
