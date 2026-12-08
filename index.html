@@ -151,6 +151,37 @@
     gap: 10px;
   }
 
+  /* ช่องรหัสผ่านพร้อมปุ่มดวงตา */
+  .password-wrap {
+    position: relative;
+    width: 100%;
+  }
+  .password-wrap input {
+    width: 100%;
+    padding-right: 44px;
+  }
+  .toggle-pass {
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .toggle-pass:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: var(--primary);
+    transform: translateY(-50%);
+  }
+
   /* กล่องแจ้งเตือนรหัสผ่านผิดในหน้า Login */
   .login-error {
     background: var(--danger-soft);
@@ -445,7 +476,12 @@
     </div>
 
     <div class="login-fields">
-      <input id="password" type="password" placeholder="รหัสผ่านแอดมิน" required>
+      <div class="password-wrap">
+        <input id="password" type="password" placeholder="รหัสผ่านแอดมิน" required>
+        <button type="button" id="togglePassword" class="toggle-pass" title="แสดง/ซ่อนรหัสผ่าน" aria-label="แสดงหรือซ่อนรหัสผ่าน">
+          <i class="fa-regular fa-eye"></i>
+        </button>
+      </div>
       <button id="loginBtn"><i class="fa-solid fa-arrow-right-to-bracket"></i> <span>เข้าสู่ระบบ</span></button>
     </div>
   </form>
@@ -553,6 +589,21 @@ async function run(task) {
   try { await task(); } catch (err) { alert(err.message); }
 }
 
+// สลับแสดง/ซ่อนรหัสผ่านด้วยปุ่มดวงตา
+function resetPasswordVisibility() {
+  $('password').type = 'password';
+  $('togglePassword').innerHTML = '<i class="fa-regular fa-eye"></i>';
+}
+
+$('togglePassword').onclick = () => {
+  const isHidden = $('password').type === 'password';
+  $('password').type = isHidden ? 'text' : 'password';
+  $('togglePassword').innerHTML = isHidden
+    ? '<i class="fa-regular fa-eye-slash"></i>'
+    : '<i class="fa-regular fa-eye"></i>';
+  $('password').focus();
+};
+
 // แสดงหน้าต่างและข้อความเมื่อรหัสผ่านผิด
 function showWrongPassword(msg) {
   const text = msg || 'รหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบและลองใหม่อีกครั้ง';
@@ -560,6 +611,7 @@ function showWrongPassword(msg) {
   $('loginError').hidden = false;
   $('password').classList.add('input-error');
   $('password').value = '';
+  resetPasswordVisibility();
 
   $('loginForm').classList.remove('shake');
   void $('loginForm').offsetWidth;
@@ -663,6 +715,7 @@ function resetForm() {
 function logout() {
   token = null;
   sessionStorage.removeItem('adminToken');
+  resetPasswordVisibility();
   $('app').hidden = true;
   $('topActions').hidden = true;
   $('loginForm').hidden = false;
@@ -705,6 +758,7 @@ $('loginForm').onsubmit = async e => {
     token = (await api('login', { password: $('password').value })).token;
     sessionStorage.setItem('adminToken', token);
     $('password').value = '';
+    resetPasswordVisibility();
     await load();
   } catch (err) {
     showWrongPassword(err.message);
