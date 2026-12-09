@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ModernShop - ระบบจัดการหลังบ้าน (Admin)</title>
+<title>Charl Shop - ระบบจัดการหลังบ้าน (Admin)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -442,6 +442,11 @@
     box-shadow: var(--shadow);
     object-fit: cover;
   }
+  .modal-box img { display: block; max-width: 100%; max-height: 55vh; margin: 0 auto 14px; }
+  .modal-box .row button { flex: 1; width: auto; }
+  .modal-box button.approve { background: #059669; border-color: #059669; }
+  .modal-box button.approve:hover { background: #047857; }
+  .modal-box button.close { background: #64748b; border-color: #64748b; margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -451,7 +456,7 @@
     <div class="brand">
       <div class="brand-icon"><i class="fa-solid fa-store"></i></div>
       <div>
-        <h1>ModernShop แอดมิน</h1>
+        <h1>Charl Shop แอดมิน</h1>
         <span>ระบบจัดการคำสั่งซื้อและคลังสินค้า</span>
       </div>
     </div>
@@ -569,6 +574,20 @@
   </div>
 </div>
 
+<!-- หน้าต่างตรวจสลิป -->
+<div id="slipModal" class="modal-backdrop" hidden>
+  <div class="modal-box">
+    <h3>ตรวจสลิปโอนเงิน</h3>
+    <p id="slipInfo"></p>
+    <img id="slipImage" alt="สลิปโอนเงิน">
+    <div class="row">
+      <button type="button" id="approveSlip" class="approve">อนุมัติ</button>
+      <button type="button" id="rejectSlip">ไม่อนุมัติ</button>
+    </div>
+    <button type="button" id="closeSlip" class="close">ปิด</button>
+  </div>
+</div>
+
 <script>
 const SHEET_API = 'https://script.google.com/macros/s/AKfycbwoh9LFDhCQKDgMzpcBTU_WixjZv3ZJH-TcYchP2C8D3QmMRgYgF4qdjp-YGfeb-KQ7/exec';
 const $ = id => document.getElementById(id);
@@ -655,7 +674,9 @@ async function load() {
   $('count').textContent = data.orders.length;
   $('waiting').textContent = data.orders.filter(o => o.status === 'รอดำเนินการ').length;
 
+  const category = $('pCategory').value;
   $('pCategory').replaceChildren(...data.categories.map(c => new Option(c, c)));
+  if (category) $('pCategory').value = category;
 
   $('orders').replaceChildren(...data.orders.map(o => {
     const select = el('select');
@@ -669,7 +690,9 @@ async function load() {
       el('td', { textContent: `${o.name}\n${o.phone}\n${o.address}` }),
       el('td', { textContent: o.items }),
       el('td', { textContent: `${baht(o.total)}\n${o.payment}` }),
-      el('td', {}, select));
+      el('td', {}, select, ...(o.hasSlip ? [el('br'), el('button', {
+        className: 'alt', textContent: 'ดูสลิป', onclick: () => run(() => openSlip(o))
+      })] : [])));
   }));
 
   $('products').replaceChildren(...data.products.map(p => el('tr', {},
@@ -685,6 +708,38 @@ async function load() {
         await load();
       }) })))));
 }
+
+let slipOrderId = null;
+
+async function openSlip(o) {
+  const { image } = await api('getSlip', { orderId: o.id });
+  slipOrderId = o.id;
+  $('slipImage').src = image;
+  $('slipInfo').textContent = `${o.id} · ยอด ${baht(o.total)} (เช็กเงินเข้าในแอปธนาคารก่อนอนุมัติ)`;
+  $('slipModal').hidden = false;
+}
+
+function decideSlip(status) {
+  run(async () => {
+    await api('status', { orderId: slipOrderId, status });
+    $('slipModal').hidden = true;
+    await load();
+  });
+}
+
+$('approveSlip').onclick = () => decideSlip('ชำระแล้ว');
+$('rejectSlip').onclick = () => decideSlip('สลิปไม่ผ่าน');
+$('closeSlip').onclick = () => { $('slipModal').hidden = true; };
+
+// ดึงออเดอร์ใหม่ทุก 5 วินาที เพื่อให้อนุมัติได้ทันลูกค้ารอ
+let refreshing = false;
+setInterval(async () => {
+  if (refreshing || !token || $('app').hidden || !$('slipModal').hidden || document.hidden) return;
+  if (document.activeElement && document.activeElement.closest('#orders')) return;
+  refreshing = true;
+  try { await load(); } catch (err) { console.error(err); }
+  refreshing = false;
+}, 5000);
 
 function showPreview() {
   $('preview').src = $('pImage').value;
